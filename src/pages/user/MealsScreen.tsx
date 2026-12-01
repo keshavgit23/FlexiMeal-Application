@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 import { MealConfirmation } from '../../components/user/MealConfirmation';
 import { EmptyState } from '../../components/user/EmptyState';
 import { ErrorState } from '../../components/user/ErrorState';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../context/useToast';
 import { formatMealDate, getIndiaDateString } from '../../utils/dateTime';
 
 export const MealsScreen: React.FC = () => {

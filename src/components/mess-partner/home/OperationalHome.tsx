@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useAuth, useClerk } from '@clerk/react';
 import { useNavigate } from 'react-router-dom';
 import type {
@@ -20,7 +20,7 @@ import type { ToastType } from '../../../types/ui-elements/toast';
 import { useRecentPaymentStatus } from '../../../hooks/useRecentPaymentStatus';
 import { PaymentsDrawer } from "./PaymentsDrawer";
 import { goLiveMeal } from "../../../apis/mess-partner/goLiveMeal.api";
-import { useToast } from "../../../context/ToastContext";
+import { useToast } from "../../../context/useToast";
 import { getMealConfirmationsSummary, type MealConfirmationsSummary } from '../../../apis/mess-partner/getMealConfirmationsSummary.api';
 import { getMessOwnerMeals, type MessOwnerMeal } from '../../../apis/mess-partner/getMessOwnerMeals.api';
 import { cancelMeal } from '../../../apis/mess-partner/cancelMeal.api';
@@ -39,6 +39,7 @@ export interface OperationalHomeProps {
 
     onToastClose: () => void;
     initialTab?: OperationalTab;
+    initialPlans: GetMessPlansResponse['data'];
 }
 
 export const OperationalHome: React.FC<OperationalHomeProps> = ({
@@ -47,7 +48,8 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
     onPreviewStudentView,
     toast,
     onToastClose,
-    initialTab
+    initialTab,
+    initialPlans,
 }) => {
     // const [activeTab, setActiveTab] = useState<OperationalTab>('shift');
     // const [operationalMode, setOperationalMode] =
@@ -57,12 +59,6 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
 
     const [activeTab, setActiveTab] =
         useState<OperationalTab>(initialTab ?? 'shift');
-
-    useEffect(() => {
-        if (initialTab) {
-            setActiveTab(initialTab);
-        }
-    }, [initialTab]);
 
     const [currentMeal, setCurrentMeal] = useState<CurrentMeal | null>(null);
 
@@ -79,12 +75,14 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
     const [isLoadingMeals, setIsLoadingMeals] = useState(false);
     const [isLoadingConfirmations, setIsLoadingConfirmations] = useState(false);
     const [confirmationError, setConfirmationError] = useState<string | null>(null);
-    const [plans, setPlans] = useState<GetMessPlansResponse['data']>([]);
+    const [plans, setPlans] = useState<GetMessPlansResponse['data']>(
+        initialPlans
+    );
     const [plansLoading, setPlansLoading] = useState(false);
     const [plansError, setPlansError] = useState<string | null>(null);
     const [showPaygSettings, setShowPaygSettings] = useState(false);
     const [showUpiSettings, setShowUpiSettings] = useState(false);
-
+    const [cutoffTimeRemaining, setCutoffTimeRemaining] = useState(0);
     const shiftData = currentMeal && confirmationSummary
         ? {
             shiftName:
@@ -94,25 +92,7 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
                 | "Lunch"
                 | "Dinner",
 
-            cutoffTimeRemaining: (() => {
-                const [hours, minutes, seconds = "0"] =
-                    currentMeal.cutoffTime.split(":");
-
-                const cutoff = new Date();
-                cutoff.setHours(
-                    Number(hours),
-                    Number(minutes),
-                    Number(seconds),
-                    0
-                );
-
-                return Math.max(
-                    0,
-                    Math.floor(
-                        (cutoff.getTime() - Date.now()) / 1000
-                    )
-                );
-            })(),
+            cutoffTimeRemaining,
 
             totalMealsToPrepare: confirmationSummary.total,
 
@@ -150,6 +130,37 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
         mealStatus === 'ACTIVE' &&
         currentMeal;
 
+    useEffect(() => {
+        if (!currentMeal?.cutoffTime) return;
+
+        const updateCountdown = () => {
+            const [hours, minutes, seconds = "0"] =
+                currentMeal.cutoffTime.split(":");
+
+            const cutoff = new Date();
+            cutoff.setHours(
+                Number(hours),
+                Number(minutes),
+                Number(seconds),
+                0
+            );
+
+            setCutoffTimeRemaining(
+                Math.max(
+                    0,
+                    Math.floor(
+                        (cutoff.getTime() - Date.now()) / 1000
+                    )
+                )
+            );
+        };
+
+        updateCountdown();
+
+        const interval = setInterval(updateCountdown, 1000);
+
+        return () => clearInterval(interval);
+    }, [currentMeal?.cutoffTime]);
     // useEffect(() => {
     //     const fetchCurrentMeal = async () => {
     //         try {
@@ -237,7 +248,6 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
             mealStatus !== "ACTIVE" ||
             !currentMeal?.mealId
         ) {
-            setConfirmationSummary(null);
             return;
         }
 
@@ -287,13 +297,14 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
         };
     }, [mealStatus, currentMeal?.mealId, getToken]);
 
-    const fetchPlans = async () => {
+    const fetchPlans = useCallback(async () => {
         try {
+            const token = await getToken();
             setPlansLoading(true);
             setPlansError(null);
-
-            const token = await getToken();
-            if (!token) throw new Error('Authentication required');
+            if (!token) {
+                throw new Error('Authentication required');
+            }
 
             const response = await getMessPlans(token);
             setPlans(response.data ?? []);
@@ -306,13 +317,15 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
         } finally {
             setPlansLoading(false);
         }
-    };
+    }, [getToken]);
 
-    useEffect(() => {
-        if (activeTab === 'listing') {
-            fetchPlans();
+    const handleSelectTab = (tab: OperationalTab) => {
+        setActiveTab(tab);
+
+        if (tab === 'listing') {
+            void fetchPlans();
         }
-    }, [activeTab]);
+    };
     // useEffect(() => {
 
     //     console.log('HOME LOCATION STATE:', location.state);
@@ -479,58 +492,6 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
                         <StatusBadge status="LIVE" size="md" />
                     </div>
                 </div>
-
-
-                {/* Operational State Switcher (for testing the required empty/error/completed states) */}
-                {false && (
-                    <div className="mt-2.5 pt-2 border-t border-gray-100 flex items-center justify-between overflow-x-auto no-scrollbar gap-1.5 text-[11px]">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 shrink-0">
-                            Simulate State:
-                        </span>
-                        <div className="flex items-center gap-1 shrink-0">
-                            {/* <button
-                            type="button"
-                            onClick={() => setOperationalMode('NORMAL')}
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition ${operationalMode === 'NORMAL'
-                                ? 'bg-emerald-700 text-white shadow-xs'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }`}
-                        >
-                            Active Shift
-                        </button> */}
-                            {/* <button
-                            type="button"
-                            onClick={() => setOperationalMode('EMPTY')}
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition ${operationalMode === 'EMPTY'
-                                ? 'bg-emerald-700 text-white shadow-xs'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }`}
-                        >
-                            No Meal
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setOperationalMode('COMPLETED')}
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition ${operationalMode === 'COMPLETED'
-                                ? 'bg-emerald-700 text-white shadow-xs'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }`}
-                        >
-                            Shift Done
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setOperationalMode('ERROR')}
-                            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition ${operationalMode === 'ERROR'
-                                ? 'bg-red-700 text-white shadow-xs'
-                                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                                }`}
-                        >
-                            Error
-                        </button> */}
-                        </div>
-                    </div>
-                )}
             </header>
 
             {/* MAIN CONTENT AREA */}
@@ -1356,7 +1317,7 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
 
             <OperationalBottomNav
                 activeTab={activeTab}
-                onSelectTab={setActiveTab}
+                onSelectTab={handleSelectTab}
             />
         </div>
     );

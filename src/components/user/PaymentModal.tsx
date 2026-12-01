@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { useApp } from '../../context/AppContext';
-import { useToast } from '../../context/ToastContext';
+import { useApp } from '../../context/useApp';
+import { useToast } from '../../context/useToast';
 type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER';
 interface PaymentModalProps {
   profileId: number;

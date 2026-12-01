@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 import type { MealType, PaygMeal } from '../../types/user';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../context/useToast';
 import {
   formatMealDate,
 } from '../../utils/dateTime';
@@ -53,8 +53,7 @@ export const PAYGModal: React.FC<PAYGModalProps> = ({
   const { showToast } = useToast();
 
   const [selectedMessId, setSelectedMessId] = useState('');
-  const [selectedMealType, setSelectedMealType] =
-    useState<MealType>('LUNCH');
+const [selectedMealId, setSelectedMealId] = useState<number | null>(null);
   const [isBooking, setIsBooking] = useState(false);
 
   useEffect(() => {
@@ -103,47 +102,25 @@ export const PAYGModal: React.FC<PAYGModalProps> = ({
     return Array.from(grouped.values());
   }, [filteredPaygMeals]);
 
-  // Select the requested mess when available; otherwise use the first one.
-  useEffect(() => {
-    if (messes.length === 0) return;
-
-    const requestedMess = messes.find(
+  
+  const effectiveSelectedMessId = messes.some(
+    (mess) => mess.id === selectedMessId
+  )
+    ? selectedMessId
+    : messes.find(
       (mess) => mess.id === String(initialMessId ?? '')
-    );
-
-    setSelectedMessId((currentId) => {
-      const currentMessExists = messes.some(
-        (mess) => mess.id === currentId
-      );
-
-      if (currentMessExists) return currentId;
-
-      return requestedMess?.id ?? messes[0].id;
-    });
-  }, [messes, initialMessId]);
+    )?.id ?? messes[0]?.id ?? '';
 
   const selectedMess = messes.find(
-    (mess) => mess.id === selectedMessId
+    (mess) => mess.id === effectiveSelectedMessId
   );
 
   const availableMeals = selectedMess?.meals ?? [];
 
   const selectedMeal =
     availableMeals.find(
-      (meal) => meal.meal_type === selectedMealType
+      (meal) => meal.meal_id === selectedMealId
     ) ?? availableMeals[0];
-
-  // Keep the selected meal type valid when changing messes.
-  useEffect(() => {
-    if (
-      availableMeals.length > 0 &&
-      !availableMeals.some(
-        (meal) => meal.meal_type === selectedMealType
-      )
-    ) {
-      setSelectedMealType(availableMeals[0].meal_type);
-    }
-  }, [selectedMessId, paygMeals]);
 
   const handleBookMeal = async () => {
     if (!selectedMeal || isBooking) return;
@@ -171,9 +148,7 @@ export const PAYGModal: React.FC<PAYGModalProps> = ({
       setIsBooking(false);
     }
   };
-  const handleMealSelection = (mealType: MealType) => {
-    setSelectedMealType(mealType);
-  };
+
   const renderMealContent = () => {
     if (isPaygMealsLoading && paygMeals.length === 0) {
       return (
@@ -226,7 +201,7 @@ export const PAYGModal: React.FC<PAYGModalProps> = ({
 
           <div className="space-y-2">
             {messes.map((mess) => {
-              const isSelected = selectedMessId === mess.id;
+              const isSelected = effectiveSelectedMessId  === mess.id;
               const lowestPrice = Math.min(
                 ...mess.meals.map((meal) => Number(meal.price))
               );
@@ -276,7 +251,7 @@ export const PAYGModal: React.FC<PAYGModalProps> = ({
                     key={meal.meal_id}
                     type="button"
                     onClick={() =>
-                      handleMealSelection(meal.meal_type)
+                      setSelectedMealId(meal.meal_id)
                     }
                     className={`min-h-[48px] rounded-xl border text-xs font-bold transition-all ${selectedMeal?.meal_id === meal.meal_id
                       ? 'border-[#DC2626] bg-[#FFF8EE] text-[#DC2626]'

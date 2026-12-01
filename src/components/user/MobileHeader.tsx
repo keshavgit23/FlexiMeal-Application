@@ -1,5 +1,5 @@
 import React from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 import BrandLogo from '../../assets/BrandLogo.jpeg';
 interface MobileHeaderProps {
   title?: string;

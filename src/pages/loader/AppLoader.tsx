@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@clerk/react";
 import { authenticateUser } from "../../apis/auth.api";
@@ -9,7 +9,7 @@ export default function AppLoader() {
 
   const [hasError, setHasError] = useState(false);
   const [isResolving, setIsResolving] = useState(false);
-
+  const inFlightRef = useRef(false);
   const resolveApp = useCallback(async () => {
     if (!isLoaded) return;
 
@@ -18,13 +18,17 @@ export default function AppLoader() {
       return;
     }
 
-    if (isResolving) return;
+    // Prevent duplicate authentication requests
+    if (inFlightRef.current) return;
 
-    setHasError(false);
-    setIsResolving(true);
+    inFlightRef.current = true;
 
     try {
+      // Wait for the token request before updating React state
       const token = await getToken();
+
+      setHasError(false);
+      setIsResolving(true);
 
       console.log("Token available:", !!token);
 
@@ -46,13 +50,11 @@ export default function AppLoader() {
 
       const { onboardingCompleted, role } = response.user;
 
-      // User has not completed onboarding
       if (!onboardingCompleted) {
         navigate("/onboarding", { replace: true });
         return;
       }
 
-      // User has completed onboarding
       switch (role) {
         case "user":
           navigate("/user", { replace: true });
@@ -70,14 +72,23 @@ export default function AppLoader() {
       setHasError(true);
     } finally {
       setIsResolving(false);
+      inFlightRef.current = false;
     }
-  }, [isLoaded, isSignedIn, isResolving, getToken, navigate]);
+  }, [isLoaded, isSignedIn, getToken, navigate]);
 
   useEffect(() => {
-    if (isLoaded && !hasError && !isResolving) {
-      resolveApp();
-    }
-  }, [isLoaded, isSignedIn, hasError, isResolving, resolveApp]);
+    let cancelled = false;
+
+    queueMicrotask(() => {
+      if (!cancelled) {
+        void resolveApp();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [resolveApp]);
 
   if (hasError) {
     return (
