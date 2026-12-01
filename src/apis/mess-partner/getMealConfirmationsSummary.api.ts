@@ -32,7 +32,10 @@ export const getMealConfirmationsSummary = async (
   try {
     result = JSON.parse(resultText);
   } catch (error) {
-    throw new Error("Failed to parse meal confirmations summary");
+    throw new Error(
+      "Failed to parse meal confirmations summary",
+      { cause: error }
+    );
   }
 
   if (!response.ok || !result.success) {

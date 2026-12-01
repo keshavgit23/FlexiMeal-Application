@@ -1,10 +1,10 @@
 import React, { useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 import { MealConfirmation } from '../../components/user/MealConfirmation';
 import { MessCard } from '../../components/user/MessCard';
 import { ErrorState } from '../../components/user/ErrorState';
 import { useAuth } from '@clerk/react';
-import { useToast } from '../../context/ToastContext';
+import { useToast } from '../../context/useToast';
 
 interface HomeScreenProps {
   onViewSubscriptions: () => void;

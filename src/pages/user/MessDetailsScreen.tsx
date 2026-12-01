@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 import type { MealType, PublishedMessPlan } from '../../types/user';
 import { getMediaUrl } from '../../utils/media';
 import { SubscriptionModal } from '../../components/user/SubscriptionModal';

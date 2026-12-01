@@ -1,7 +1,7 @@
-import React, { createContext, useContext, useState, useMemo, useEffect, useRef } from 'react';
-import { useCallback } from "react";
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '@clerk/react';
 import type { ReactNode } from 'react';
+import { AppContext } from './AppContextDefinition';
 import type {
   ScheduledMeal,
   // PaymentRecord,
@@ -17,7 +17,7 @@ import type { ActiveSubscription } from "../apis/user/subscriptions.api";
 
 import { getPublishedMesses } from '../apis/user/getPublishMesses.api';
 import type { PublishedMess } from '../apis/user/getPublishMesses.api';
-import { createPayment } from '../apis/user/createPayment.api';
+import { createPayment, type CreatePaymentResponse } from '../apis/user/createPayment.api';
 import { getMyPayments } from '../apis/user/getUserPayments.api';
 import type { Payment } from '../types/payment';
 import { getMyLiveMeals } from '../apis/user/getMyLiveMeals.api';
@@ -65,7 +65,7 @@ type PendingPaymentDetails = {
   mealType?: MealType;
 };
 
-interface AppContextType {
+export interface AppContextType {
   // Navigation
   activeTab: 'home' | 'discover' | 'meals' | 'more';
   setActiveTab: (tab: 'home' | 'discover' | 'meals' | 'more') => void;
@@ -140,7 +140,7 @@ interface AppContextType {
   // cancelSubscription: (subId: string) => void;
   submitPayment: (
     data: SubmitPaymentData
-  ) => Promise<any>;
+  ) => Promise<CreatePaymentResponse>;
   // verifyPendingPayment: (paymentId: number) => void;
   bookPaygMeal: (meal: PaygMeal) => Promise<PaygBooking>;
   markNotificationAsRead: (id: string) => void;
@@ -166,8 +166,6 @@ interface AppContextType {
   userProfileError: string | null;
   refreshUserProfile: () => Promise<void>;
 }
-
-const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Navigation states
@@ -266,27 +264,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   }, [getToken, isLoaded, isSignedIn]);
 
-  useEffect(() => {
-    if (!isLoaded) {
-      return;
-    }
+ useEffect(() => {
+  if (!isLoaded || !isSignedIn) {
+    return;
+  }
 
-    if (!isSignedIn) {
-      setUser({
-        name: '',
-        phone: '',
-        location: '',
-        avatar_url: null,
-        user_role: null,
-      });
-
-      setUserProfileError(null);
-      setIsUserProfileLoading(false);
-      return;
-    }
-
+  const timeoutId = setTimeout(() => {
     void refreshUserProfile();
-  }, [isLoaded, isSignedIn, refreshUserProfile]);
+  }, 0);
+
+  return () => clearTimeout(timeoutId);
+}, [isLoaded, isSignedIn, refreshUserProfile]);
 
   // Scheduled meals
   const [meals, setMeals] = useState<ScheduledMeal[]>([]);
@@ -1145,10 +1133,3 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   );
 };
 
-export const useApp = () => {
-  const context = useContext(AppContext);
-  if (!context) {
-    throw new Error('useApp must be used within an AppProvider');
-  }
-  return context;
-};

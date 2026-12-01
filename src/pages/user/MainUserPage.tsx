@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 import { MobileHeader } from '../../components/user/MobileHeader';
 import { BottomNav } from '../../components/user/BottomNav';
 import { HomeScreen } from './UserHomePage';
