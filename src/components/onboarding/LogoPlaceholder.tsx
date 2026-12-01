@@ -24,8 +24,6 @@ interface LogoPlaceholderProps {
 
 export const LogoPlaceholder: React.FC<LogoPlaceholderProps> = ({
   size = 'md',
-  showTagline = false,
-  tagline = 'Better Meals. Happier Days.',
   className = '',
   layout = 'column',
 }) => {
@@ -59,14 +57,6 @@ export const LogoPlaceholder: React.FC<LogoPlaceholderProps> = ({
         </span>
       </div>
 
-      {showTagline && tagline && (
-        <p
-          className="text-xs text-[#6B7280] font-medium tracking-normal text-center"
-          style={{ fontFamily: 'var(--font-family-body)' }}
-        >
-          {tagline}
-        </p>
-      )}
     </div>
   );
 };

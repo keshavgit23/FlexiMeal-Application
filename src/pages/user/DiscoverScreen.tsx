@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 import { MessCard } from '../../components/user/MessCard';
 import { EmptyState } from '../../components/user/EmptyState';
 import type { MealType } from '../../types/user';

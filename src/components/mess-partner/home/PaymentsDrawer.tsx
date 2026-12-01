@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@clerk/react";
 import { getPendingMessPayments } from "../../../apis/mess-partner/getMessPendingPayments.api";
 import {
     approveMessPayment,
     rejectMessPayment,
 } from "../../../apis/mess-partner/paymentActions.api";
-import { useToast } from "../../../context/ToastContext";
+import { useToast } from "../../../context/useToast";
 import type { MealType } from "../../../utils/mealsValidation";
 interface PendingPayment {
     payment_id: number;
@@ -63,7 +63,8 @@ export const PaymentsDrawer: React.FC<PaymentsDrawerProps> = ({
     const [error, setError] = useState("");
     const [processingPaymentId, setProcessingPaymentId] = useState<number | null>(null);
 
-    const loadPayments = async () => {
+
+    const loadPayments = useCallback(async () => {
         try {
             setIsLoading(true);
             setError("");
@@ -88,11 +89,25 @@ export const PaymentsDrawer: React.FC<PaymentsDrawerProps> = ({
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [getToken]);
 
     useEffect(() => {
-        loadPayments();
-    }, []);
+        let cancelled = false;
+
+        const initializePayments = async () => {
+            await Promise.resolve();
+
+            if (!cancelled) {
+                await loadPayments();
+            }
+        };
+
+        void initializePayments();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [loadPayments]);
 
 
     const handlePaymentAction = async (

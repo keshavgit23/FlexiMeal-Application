@@ -6,11 +6,10 @@ import { OnboardingLayout } from './sections/OnboardingLayout';
 import { OnboardingWelcome } from './sections/OnboardingWelcome';
 import { ProfileForm } from './sections/ProfileForm';
 import { RoleSelector } from './sections/RoleSelector';
-import { WelcomeAboard } from './sections/WelcomeAboard';
 import { ConsumerOnboarding } from '../../components/onboarding/ConsumerOnboarding';
 import { MessOwnerOnboarding } from '../../components/onboarding/MessOwnerOnboarding';
 import { saveOnboardingDetails } from '../../apis/saveOnboardingDetails.api';
-import {useApp} from '../../context/AppContext';
+import {useApp} from '../../context/useApp';
 
 import type { OnboardingData, UserRole } from '../../types/onboarding';
 
@@ -19,9 +18,7 @@ type OnboardingPhase =
   | 'profile'
   | 'role'
   | 'consumer_flow'
-  | 'mess_owner_flow'
-  | 'complete'
-  | 'aboard';
+  | 'mess_owner_flow';
 
 export const OnboardingPage: React.FC = () => {
   const [phase, setPhase] = useState<OnboardingPhase>('welcome');
@@ -65,23 +62,6 @@ export const OnboardingPage: React.FC = () => {
   const startBranchFlow = () => {
     setSubStep(1); // Reset sub-step when entering a branch
     setPhase(formData.role === 'user' ? 'consumer_flow' : 'mess_owner_flow');
-  };
-
-  const handleSkip = () => {
-    // Dynamic skip based on active phase
-    if (phase === 'consumer_flow' && subStep === 1) setSubStep(2);
-    else if (phase === 'consumer_flow' && subStep === 2) setPhase('complete');
-    else if (phase === 'mess_owner_flow' && subStep === 1) setPhase('complete');
-    else {
-      // Common skips 
-      if (phase === 'profile') setPhase('role');
-      if (phase === 'role') startBranchFlow();
-    }
-  };
-
-  const resetFlow = () => {
-    setPhase('welcome');
-    setSubStep(1);
   };
 
   const handleOnboardingComplete = async () => {
@@ -164,8 +144,6 @@ export const OnboardingPage: React.FC = () => {
         showHeaderProgress={isMultiStep}
         currentStepNumber={currentStepNumber}
         totalSteps={totalSteps}
-        onSkip={handleSkip}
-        canSkip={true}
         footerDotsCurrent={isMultiStep ? currentStepNumber : undefined}
         footerDotsTotal={isMultiStep ? totalSteps : undefined}
       >
@@ -219,14 +197,6 @@ export const OnboardingPage: React.FC = () => {
             onBackToRole={() => setPhase('role')}
             onComplete={handleOnboardingComplete}
             isLoading={isLoading}
-          />
-        )}
-
-        {/* WELCOME ABOARD */}
-        {phase === 'aboard' && (
-          <WelcomeAboard
-            userName={formData.fullName.split(' ')[0] || 'Krish'}
-            onReset={resetFlow}
           />
         )}
       </OnboardingLayout>

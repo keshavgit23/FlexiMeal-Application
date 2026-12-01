@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@clerk/react';
 import Toast from '../../components/ui-elements/Toast';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -28,13 +28,14 @@ import {
 import { MessPlanScreen } from '../../components/mess-partner/profile/MessPlanScreen';
 import MessPlans from '../../components/mess-partner/profile/MessPlansOverview';
 import { validateMessPlan } from '../../utils/messPlanValidation';
-import { useToast } from "../../context/ToastContext";
+import { useToast } from "../../context/useToast";
 import MessPlansOverview from '../../components/mess-partner/profile/MessPlansOverview';
 
 export default function MessOwnerHomePage() {
   const { getToken } = useAuth();
   const { showToast } = useToast();
-
+  const location = useLocation();
+  const navigate = useNavigate();
   const [messData, setMessData] = useState<MessOwnerData | null>(null);
   const [currentScreen, setCurrentScreen] =
     useState<AppScreen>('SETUP_HUB');
@@ -47,15 +48,13 @@ export default function MessOwnerHomePage() {
   const [toast, setToast] = useState<{
     type: ToastType;
     message: string;
-  } | null>(null);
+  } | null>(() => location.state?.toast ?? null);
 
   const [plans, setPlans] = useState<MessPlan[]>([]);
   const [planReturnTo, setPlanReturnTo] = useState<'setup' | 'listing'>('setup');
   const hasPlans = plans.length > 0;
-  const location = useLocation();
-  const navigate = useNavigate();
 
-  const loadMessPartnerSetup = async () => {
+  const loadMessPartnerSetup = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -127,34 +126,26 @@ export default function MessOwnerHomePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [getToken]);
 
   useEffect(() => {
-    loadMessPartnerSetup();
-  }, []);
+    let cancelled = false;
 
-  // const handleCreateMessPlan = async (
-  //   payload: CreateMessPlanPayload
-  // ) => {
-  //   try {
-  //     const token = await getToken();
+    const initialize = async () => {
+      await Promise.resolve();
 
-  //     if (!token) {
-  //       throw new Error('Authentication token unavailable');
-  //     }
+      if (!cancelled) {
+        await loadMessPartnerSetup();
+      }
+    };
 
-  //     await createMessPlan(token, payload);
-  //     const plansResponse = await getMessPlans(token);
-  //     setPlans(plansResponse.data);
+    void initialize();
 
-  //     // Show your existing success toast here.
-  //     setCurrentScreen('SETUP_HUB');
-  //   } catch (error) {
-  //     console.error('Create mess plan error:', error);
+    return () => {
+      cancelled = true;
+    };
+  }, [loadMessPartnerSetup]);
 
-  //     // Show your existing error toast here.
-  //   }
-  // };
   const handleCreateMessPlan = async (
     payload: CreateMessPlanPayload
   ) => {
@@ -195,14 +186,12 @@ export default function MessOwnerHomePage() {
 
   useEffect(() => {
     if (location.state?.toast) {
-      setToast(location.state.toast);
-
       navigate(location.pathname, {
         replace: true,
         state: {},
       });
     }
-  }, [location, navigate]);
+  }, [location.pathname, location.state?.toast, navigate]);
   const handleSaveProfile = async (profileData: {
     description: string;
     mealAvailability: MealType[];
@@ -512,6 +501,7 @@ export default function MessOwnerHomePage() {
         <OperationalHome
           messData={messData}
           initialTab={initialTab}
+          initialPlans={plans}
           onEditProfile={() =>
             setCurrentScreen('MESS_PROFILE')
           }

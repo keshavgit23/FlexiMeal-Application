@@ -1,22 +1,8 @@
+// 
 import React from 'react';
 import { LogoPlaceholder } from '../../../components/onboarding/LogoPlaceholder';
 import { OnboardingIllustration } from '../../../components/onboarding/OnboardingIllustration';
 import { OnboardingNavigation } from '../../../components/onboarding/OnboardingNavigation';
-
-/**
- * ============================================================================
- * SCREEN 1 — WELCOME
- * ============================================================================
- * The introductory screen for FlexiMeal.
- * Features:
- *   - Logo placeholder with brand tagline
- *   - Friendly food & meal illustration
- *   - Bold headline: "Your Mess. Your Choice."
- *   - Value proposition description
- *   - Primary "Get Started ->" button
- *   - Secondary "Already have an account? Sign In" UI text
- * ============================================================================
- */
 
 interface OnboardingWelcomeProps {
   onGetStarted: () => void;
@@ -27,29 +13,28 @@ export const OnboardingWelcome: React.FC<OnboardingWelcomeProps> = ({
 }) => {
   return (
     <div
-      className="flex-1 flex flex-col items-center justify-between text-center pt-2 pb-2 animate-fadeIn"
+      className="flex-1 min-h-0 flex flex-col items-center text-center pt-2 pb-2 animate-fadeIn"
       id="onboarding-step-welcome"
     >
-      {/* Brand & Logo Placeholder */}
-      <div className="pt-2 pb-4 mt-6">
+      {/* Brand */}
+      <div className="mt-4 mb-2 shrink-0">
         <LogoPlaceholder
           size="md"
-          showTagline={true}
-          tagline="Better Meals. Happier Days."
+          showTagline={false}
         />
       </div>
 
-      {/* Hero Illustration */}
-      <div className="w-full my-auto py-2 flex items-center justify-center">
+      {/* Illustration */}
+      <div className="w-full flex justify-center items-center shrink-0 mt-3">
         <OnboardingIllustration
           illustrationType="welcome"
           alt="Student enjoying fresh mess meal with FlexiMeal"
-          className="w-full max-w-[280px]"
+          className="w-full max-w-[260px]"
         />
       </div>
 
-      {/* Copy & Value Proposition */}
-      <div className="w-full px-2 mt-2 mb-4 flex flex-col gap-4">
+      {/* Headline & Description */}
+      <div className="w-full px-2 mt-3 mb-5 flex flex-col gap-3 shrink-0">
         <h1
           className="text-2xl sm:text-[28px] font-extrabold text-[#111827] tracking-tight leading-tight"
           style={{ fontFamily: 'var(--font-family-heading)' }}
@@ -59,15 +44,15 @@ export const OnboardingWelcome: React.FC<OnboardingWelcomeProps> = ({
         </h1>
 
         <p
-          className="text-sm text-[#4B5563] leading-relaxed max-w-[310px] mx-auto"
+          className="w-full max-w-[310px] mx-auto text-center text-sm text-[#4B5563] leading-relaxed"
           style={{ fontFamily: 'var(--font-family-body)' }}
         >
           Discover, choose and enjoy meals from the best messes around you.
         </p>
       </div>
 
-      {/* Primary CTA & Secondary Action */}
-      <div className="w-full flex flex-col gap-4">
+      {/* Bottom CTA */}
+      <div className="w-full flex flex-col gap-4 mt-auto shrink-0">
         <OnboardingNavigation
           onNext={onGetStarted}
           nextLabel="Get Started"
@@ -75,21 +60,6 @@ export const OnboardingWelcome: React.FC<OnboardingWelcomeProps> = ({
           isFullWidthNext={true}
           idPrefix="welcome"
         />
-
-        {/* Informational Sign In prompt (UI only) */}
-        <p
-          className="text-xs text-[#6B7280] mt-3.5 mb-1"
-          style={{ fontFamily: 'var(--font-family-body)' }}
-        >
-          Already have an account?{' '}
-          <button
-            type="button"
-            onClick={onGetStarted}
-            className="font-semibold text-[#FF6B00] hover:text-[#EA580C] underline-offset-2 hover:underline focus:outline-none"
-          >
-            Sign In
-          </button>
-        </p>
       </div>
     </div>
   );

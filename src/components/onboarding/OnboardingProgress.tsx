@@ -5,7 +5,7 @@ import React from 'react';
  * ONBOARDING PROGRESS COMPONENT
  * ============================================================================
  * Communicates multi-step flow progression clearly:
- *   - Top header with "Step X of Y" + slim orange progress track + optional Skip
+ *   - Top header with "Step X of Y" + slim orange progress track
  *   - Bottom pill/dot indicators matching the reference design
  * ============================================================================
  */
@@ -13,15 +13,11 @@ import React from 'react';
 interface OnboardingProgressProps {
   currentStepNumber: number; // 1-indexed (e.g. 1 to 4)
   totalSteps: number;        // e.g. 4
-  onSkip?: () => void;
-  canSkip?: boolean;
 }
 
 export const OnboardingProgress: React.FC<OnboardingProgressProps> = ({
   currentStepNumber,
   totalSteps,
-  onSkip,
-  canSkip = true,
 }) => {
   const percentage = Math.min(100, Math.max(0, (currentStepNumber / totalSteps) * 100));
 
@@ -35,17 +31,6 @@ export const OnboardingProgress: React.FC<OnboardingProgressProps> = ({
           Step {currentStepNumber} of {totalSteps}
         </span>
 
-        {canSkip && onSkip && (
-          <button
-            type="button"
-            onClick={onSkip}
-            className="text-xs font-medium text-[#6B7280] hover:text-[#FF6B00] active:text-[#EA580C] px-2 py-1 rounded transition-colors"
-            style={{ fontFamily: 'var(--font-family-body)' }}
-            id="onboarding-skip-btn"
-          >
-            Skip
-          </button>
-        )}
       </div>
 
       {/* Progress Track */}

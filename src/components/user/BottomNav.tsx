@@ -1,5 +1,5 @@
 import React from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp } from '../../context/useApp';
 
 export const BottomNav: React.FC = () => {
   const { activeTab, setActiveTab, setSelectedMessId, meals } = useApp();

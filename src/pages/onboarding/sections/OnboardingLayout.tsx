@@ -15,8 +15,6 @@ interface OnboardingLayoutProps {
   showHeaderProgress?: boolean;
   currentStepNumber?: number;
   totalSteps?: number;
-  onSkip?: () => void;
-  canSkip?: boolean;
   className?: string;
   footerDotsCurrent?: number;
   footerDotsTotal?: number;
@@ -27,8 +25,6 @@ export const OnboardingLayout: React.FC<OnboardingLayoutProps> = ({
   showHeaderProgress = false,
   currentStepNumber = 1,
   totalSteps = 4,
-  onSkip,
-  canSkip = true,
   className = '',
   footerDotsCurrent,
   footerDotsTotal,
@@ -60,17 +56,6 @@ export const OnboardingLayout: React.FC<OnboardingLayoutProps> = ({
                 Step {currentStepNumber} of {totalSteps}
               </span>
 
-              {canSkip && onSkip && (
-                <button
-                  type="button"
-                  onClick={onSkip}
-                  id="header-skip-action"
-                  className="text-xs font-medium text-[#6B7280] hover:text-[#FF6B00] active:text-[#EA580C] px-2 py-1 -mr-2 rounded transition-colors focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/40"
-                  style={{ fontFamily: 'var(--font-family-body)' }}
-                >
-                  Skip
-                </button>
-              )}
             </div>
 
             <div
