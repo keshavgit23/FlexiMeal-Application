@@ -1,5 +1,5 @@
 
-name: FlexiMeal Frontend CI
+name: FlexiMeal Frontend CI/CD
 
 on:
   push:
@@ -37,3 +37,18 @@ jobs:
 
       - name: Build application
         run: npm run build
+
+  deploy:
+    name: Deploy to Render
+    needs: frontend-ci
+    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Trigger Render Deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          curl --fail --silent --show-error \
+            --request POST \
+            "$RENDER_DEPLOY_HOOK"
