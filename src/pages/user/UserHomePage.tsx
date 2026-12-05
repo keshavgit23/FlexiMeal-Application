@@ -5,7 +5,7 @@ import { MessCard } from '../../components/user/MessCard';
 import { ErrorState } from '../../components/user/ErrorState';
 import { useAuth } from '@clerk/react';
 import { useToast } from '../../context/useToast';
-
+import {getGreeting} from '../../utils/greetingUtility';
 interface HomeScreenProps {
   onViewSubscriptions: () => void;
 }
@@ -111,7 +111,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onViewSubscriptions }) =
         <div>
           <span className="text-xs font-semibold text-[#6B7280]">Welcome to FlexiMeal</span>
           <h1 className="font-heading font-extrabold text-2xl text-[#111827] mt-0.5">
-            Good morning 👋
+            {getGreeting()}
           </h1>
         </div>
 
@@ -158,7 +158,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onViewSubscriptions }) =
         )}
 
         {/* Hero Card: Find your regular mess */}
-        <div className="bg-gradient-to-br from-[#FFF8EE] via-[#FFFDF9] to-[#FFEDD5] rounded-2xl border border-[#FFEDD5] p-5 shadow-xs">
+        <div className="bg-gradient-to-br from-[#FFF8EE] via-[#FFFDF9] to-[#FFEDD5] rounded-2xl border border-[#FFEDD5] p-5 shadow-xs flex flex-col gap-2">
           <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF6B00] block mb-1">
             Local Mess Network
           </span>
@@ -179,7 +179,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({ onViewSubscriptions }) =
         </div>
 
         {/* Why FlexiMeal? 3 Concise Benefits (Strict Section 7 requirement) */}
-        <div>
+        <div className="flex flex-col gap-2">
           <h2 className="font-heading font-bold text-sm text-[#111827] mb-2.5 flex items-center gap-1.5">
             <i className="fa-solid fa-star text-xs text-[#F59E0B]"></i>
             <span>Why FlexiMeal?</span>
