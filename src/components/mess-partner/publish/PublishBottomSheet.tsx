@@ -34,7 +34,7 @@ export const PublishBottomSheet: React.FC<PublishBottomSheetProps> = ({
         {/* Drag handle bar */}
         <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-6" />
 
-        <div className="text-center">
+        <div className="text-center flex flex-col gap-4">
           {/* Rocket / Publish Icon */}
           <div className="w-16 h-16 rounded-full bg-emerald-50 border-2 border-emerald-200 text-emerald-700 flex items-center justify-center mx-auto text-2xl mb-4 shadow-sm">
             <i className="fa-solid fa-rocket" />
@@ -47,10 +47,6 @@ export const PublishBottomSheet: React.FC<PublishBottomSheetProps> = ({
             Ready to take your mess live?
           </h2>
 
-          <p className="text-sm text-gray-600 max-w-[290px] mx-auto leading-relaxed mb-6">
-            Publishing will make your mess visible to students in Kothrud, Pune.
-            They will be able to subscribe and book daily shifts.
-          </p>
 
           {/* Action Buttons */}
           <div className="space-y-3">

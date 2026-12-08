@@ -1,16 +1,26 @@
 import React, { useState } from 'react';
+import { useAuth } from '@clerk/react';
+import { updateMealMenu } from '../../../apis/mess-partner/updateMealMenu.api';
+import { useToast } from '../../../context/useToast';
 
 export interface MenuSectionProps {
+  mealId: number;
   initialMenuItems: string[];
+  onMenuSaved: (mealId: number) => void;
 }
 
 export const MenuSection: React.FC<MenuSectionProps> = ({
+  mealId,
   initialMenuItems,
+  onMenuSaved,
 }) => {
   const [menuItems, setMenuItems] = useState<string[]>(initialMenuItems);
   const [preparedItems, setPreparedItems] = useState<Record<string, boolean>>({});
   const [isEditing, setIsEditing] = useState(false);
   const [newItemText, setNewItemText] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  const { getToken } = useAuth();
+  const { showToast } = useToast();
 
   const togglePrepared = (item: string) => {
     setPreparedItems((prev) => ({
@@ -29,6 +39,48 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
   const handleRemoveItem = (indexToRemove: number) => {
     setMenuItems(menuItems.filter((_, idx) => idx !== indexToRemove));
+  };
+
+  const handleEditToggle = async () => {
+    if (!isEditing) {
+      setIsEditing(true);
+      return;
+    }
+
+    const unchanged =
+      menuItems.length === initialMenuItems.length &&
+      menuItems.every((item, index) => item === initialMenuItems[index]);
+
+    if (unchanged) {
+      setIsEditing(false);
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+      const token = await getToken();
+
+      if (!token) {
+        throw new Error('Authentication token not available');
+      }
+
+      const response = await updateMealMenu(token, mealId, menuItems);
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to update menu');
+      }
+
+      setMenuItems(response.data.menuItems);
+      setIsEditing(false);
+      showToast('Menu updated successfully', 'success');
+      onMenuSaved(mealId);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : 'Failed to update menu',
+        'error'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -51,11 +103,12 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
 
         <button
           type="button"
-          onClick={() => setIsEditing(!isEditing)}
+          onClick={() => void handleEditToggle()}
+          disabled={isSaving}
           className="px-3 py-1.5 rounded-lg border border-gray-300 text-xs font-bold text-gray-700 hover:bg-gray-50 transition flex items-center gap-1.5"
         >
-          <i className="fa-solid fa-pen text-[10px]" />
-          <span>{isEditing ? 'Done' : 'Edit Menu'}</span>
+          <i className={`fa-solid ${isSaving ? 'fa-spinner fa-spin' : 'fa-pen'} text-[10px]`} />
+          <span>{isSaving ? 'Saving...' : isEditing ? 'Save Menu' : 'Edit Menu'}</span>
         </button>
       </div>
 
@@ -107,6 +160,7 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
                     e.stopPropagation();
                     handleRemoveItem(idx);
                   }}
+                  disabled={isSaving}
                   className="w-7 h-7 rounded-lg text-red-500 hover:bg-red-50 flex items-center justify-center transition"
                   aria-label={`Remove ${dish}`}
                 >
@@ -126,10 +180,13 @@ export const MenuSection: React.FC<MenuSectionProps> = ({
             placeholder="Add new dish (e.g. Gulab Jamun)"
             value={newItemText}
             onChange={(e) => setNewItemText(e.target.value)}
+            maxLength={100}
+            disabled={isSaving}
             className="flex-1 px-3 py-2 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-emerald-600"
           />
           <button
             type="submit"
+            disabled={isSaving}
             className="px-3 py-2 bg-emerald-700 text-white text-xs font-bold rounded-lg hover:bg-emerald-800 transition"
           >
             Add
