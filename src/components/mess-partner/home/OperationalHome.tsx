@@ -161,44 +161,6 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
 
         return () => clearInterval(interval);
     }, [currentMeal?.cutoffTime]);
-    // useEffect(() => {
-    //     const fetchCurrentMeal = async () => {
-    //         try {
-    //             setIsLoadingMeal(true);
-    //             setMealError(false);
-
-    //             const token = await getToken();
-
-    //             if (!token) {
-    //                 throw new Error('Authentication token not available');
-    //             }
-
-    //             const response = await getCurrentMeal(token);
-
-    //             if (!response.success || !response.data) {
-    //                 throw new Error(
-    //                     response.message || 'Failed to get current meal'
-    //                 );
-    //             }
-
-    //             setMealStatus(response.data.status);
-    //             setCurrentMeal(response.data.meal);
-    //         } catch (error) {
-    //             console.error(
-    //                 'Failed to fetch current meal:',
-    //                 error
-    //             );
-
-    //             setMealError(true);
-    //             setCurrentMeal(null);
-    //             setMealStatus('NONE');
-    //         } finally {
-    //             setIsLoadingMeal(false);
-    //         }
-    //     };
-
-    //     fetchCurrentMeal();
-    // }, [getToken]);
 
     useEffect(() => {
         const fetchDashboardMeals = async () => {
@@ -318,6 +280,34 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
             setPlansLoading(false);
         }
     }, [getToken]);
+
+    const refreshDashboardMeals = useCallback(async (mealId: number) => {
+        try {
+            const token = await getToken();
+            if (!token) {
+                throw new Error("Authentication token not available");
+            }
+
+            const meals = await getMessOwnerMeals(token);
+            setAllMeals(meals);
+
+            const refreshedMeal = meals.find((meal) => meal.mealId === mealId);
+            if (refreshedMeal) {
+                setCurrentMeal((previousMeal) =>
+                    previousMeal?.mealId === mealId
+                        ? { ...previousMeal, menuItems: refreshedMeal.menuItems }
+                        : previousMeal
+                );
+            }
+        } catch (error) {
+            showToast(
+                error instanceof Error
+                    ? `Menu saved, but dashboard refresh failed: ${error.message}`
+                    : "Menu saved, but dashboard refresh failed",
+                "error"
+            );
+        }
+    }, [getToken, showToast]);
 
     const handleSelectTab = (tab: OperationalTab) => {
         setActiveTab(tab);
@@ -533,9 +523,14 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
                                 </div>
 
                                 <MenuSection
+                                    key={currentMeal.mealId}
+                                    mealId={currentMeal.mealId}
                                     initialMenuItems={currentMeal.menuItems.map(
                                         (item) => item.itemName
                                     )}
+                                    onMenuSaved={(mealId) => {
+                                        void refreshDashboardMeals(mealId);
+                                    }}
                                 />
 
                                 {/* NEXT SHIFT PREVIEW */}
@@ -1190,20 +1185,6 @@ export const OperationalHome: React.FC<OperationalHomeProps> = ({
                                 </div>
                                 <span className="font-mono font-bold text-emerald-800 bg-emerald-50 px-2 py-1 rounded">
                                     6:45 PM
-                                </span>
-                            </div>
-
-                            <div className="p-3 rounded-xl border border-gray-200 flex items-center justify-between">
-                                <div>
-                                    <div className="font-bold text-gray-900">
-                                        Buffer Meals (+10%)
-                                    </div>
-                                    <div className="text-gray-500 text-[11px]">
-                                        Automatic extra headcounts for walk-ins
-                                    </div>
-                                </div>
-                                <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded">
-                                    Enabled
                                 </span>
                             </div>
 
